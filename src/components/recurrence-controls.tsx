@@ -22,7 +22,7 @@ export function RecurrenceControls({rule,onChange,start,startDate,times,defaultW
     </select></label>
     {rule && <>
       {rule.frequency==='weekly' && <fieldset><legend>{choice==='multiple'?'Days of the week':'Day of the week'}</legend>
-        <div className="row wrap recurrence-weekdays">{[1,2,3,4,5,6,0].map(day=><button type="button" key={day} className="btn outline" aria-label={weekdays[day]} aria-pressed={rule.weekdays.includes(day)} onClick={()=>{setWeekdaysTouched(true);update({weekdays:choice==='weekly'||choice==='biweekly'?[day]:rule.weekdays.includes(day)?rule.weekdays.filter(d=>d!==day):[...rule.weekdays,day]});}}>{weekdays[day].slice(0,3)}</button>)}</div>
+        <div className="row wrap recurrence-weekdays">{[1,2,3,4,5,6,0].map(day=><button type="button" key={day} className="btn outline" aria-label={`${weekdays[day].slice(0,3)} (${weekdays[day]})`} aria-pressed={rule.weekdays.includes(day)} onClick={()=>{setWeekdaysTouched(true);update({weekdays:choice==='weekly'||choice==='biweekly'?[day]:rule.weekdays.includes(day)?rule.weekdays.filter(d=>d!==day):[...rule.weekdays,day]});}}>{weekdays[day].slice(0,3)}</button>)}</div>
         {invalidWeekday && <p className="small" role="alert">Include the start date’s weekday, or change the start date.</p>}
       </fieldset>}
       {rule.frequency==='monthly' && <label>Repeat on<select value={rule.monthly} onChange={e=>update({monthly:e.target.value})}><option value="date">Same calendar date</option><option value="ordinal">Same weekday of the month</option></select></label>}

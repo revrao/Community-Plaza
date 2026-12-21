@@ -21,7 +21,7 @@ export function foldCalendarLine(value: string) {
 export function createCalendar(event: Pick<Event,"id" | "title" | "startsAt" | "endsAt" | "place" | "address" | "description">, demo = false, now = new Date()) {
   if (!calendarAvailable(event)) throw Error("A valid event start and end time are required.");
   const notice = "DEMO ONLY — fictional activity. Do not attend based on this calendar entry.";
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CommunityHub//Event Calendar//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Community Plaza//Event Calendar//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
     `UID:${encodeURIComponent(event.id)}@communityhub`, `DTSTAMP:${utc(now.toISOString())}`, `DTSTART:${utc(event.startsAt)}`, `DTEND:${utc(event.endsAt)}`,
     `SUMMARY:${text((demo ? "[DEMO] " : "") + event.title)}`, `LOCATION:${text([event.place,event.address].filter(Boolean).join(", "))}`,
     `DESCRIPTION:${text((demo ? notice + "\n\n" : "") + (event.description || ""))}`, `STATUS:${demo ? "TENTATIVE" : "CONFIRMED"}`, `TRANSP:${demo ? "TRANSPARENT" : "OPAQUE"}`, "END:VEVENT", "END:VCALENDAR"].map(foldCalendarLine).join("\r\n") + "\r\n";

@@ -1,8 +1,10 @@
 "use client";
 import { AddToCalendar } from "../add-to-calendar";
 import { AttendanceVerification } from "../attendance-verification";
+import { ProfileOverview } from "../profile-overview";
 import { EventPhoto } from "../event-photo";
 import Link from "next/link";
+import { Brand } from "../brand";
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { accountLinks, parseProfileTab } from "@/lib/profile-navigation";
@@ -53,9 +55,7 @@ export function DemoApp({ screen }: { screen: string[] }) {
     <div className="demo-root">
       <header className="topbar">
         <div className="nav-inner">
-          <Link className="brand" href="/demo">
-            Community<strong>Hub</strong>
-          </Link>
+          <Brand href="/demo" />
           <nav className="desktop-nav" aria-label="Demo navigation">
             {nav}
           </nav>
@@ -72,8 +72,11 @@ export function DemoApp({ screen }: { screen: string[] }) {
         </div>
       </header>
       <div className="demo-toolbar">
-        <div className="row between wrap">
-          <span className="small">Sample data only · No real registrations, hours or points.</span>
+        <div className="demo-toolbar-main">
+          <p className="demo-disclosure small">
+            <strong>Fictional activities in Los Angeles.</strong> No real registrations, hours or points.
+            Photos are representative stock imagery and venues are unaffiliated.
+          </p>
           <Link className="btn outline" href="/">Exit Demo Mode</Link>
         </div>
         <details className="demo-presenter-controls">
@@ -125,13 +128,13 @@ export function DemoApp({ screen }: { screen: string[] }) {
           </button>
         </div>
         <p className="small muted">
-          Simulated activity only ·{" "}
+          Demo clock ·{" "}
           {new Date(state.now).toLocaleString("en-US", {
             timeZone: "America/Los_Angeles",
             dateStyle: "medium",
             timeStyle: "short",
           })}{" "}
-          Pacific · No real registrations, hours or points.
+          Pacific.
         </p>
         {confirmReset && (
           <div
@@ -187,14 +190,6 @@ export function DemoApp({ screen }: { screen: string[] }) {
       <div className="shell">
         {screen.length === 0 ? (
           <>
-            <div className="demo-intro">
-              <b>A little time. A stronger neighborhood.</b>
-              <p className="muted small">
-                Discover fictional activities across Los Angeles. Photos are
-                representative stock imagery; venues are not affiliated with
-                this demo.
-              </p>
-            </div>
             <Explore
               key={state.anchor}
               initialQuery={query}
@@ -250,16 +245,11 @@ function DemoEvent({ id }: { id: string }) {
     (a) => a.eventId === id && a.userId === state.participantId,
   );
   return (
-    <div className="page">
+    <div className="page event-detail-page">
       <Link className="backlink" href="/demo">
         ← Back to demo Explore
       </Link>
-      <div className="cols-main">
-        <div className="stack">
-          <section className="card card-pad">
-            <div className="event-hero">
-              <EventPhoto event={event} />
-              <div>
+      <header className="editorial-event-heading event-intro">
                 <Category event={event} />
                 <h1>{event.title}</h1>
                 <div className="event-meta">
@@ -273,6 +263,10 @@ function DemoEvent({ id }: { id: string }) {
                     <Icon name="pin" /> {event.place}
                   </p>
                 </div>
+      </header>
+      <div className="cols-main editorial-event-grid">
+        <div className="stack editorial-story">
+          <section className="event-summary editorial-registration">
                 {state.perspective === "participant" ? (
                   <>
                     <div className="row wrap">
@@ -283,7 +277,7 @@ function DemoEvent({ id }: { id: string }) {
                         >
                           {registration?.status === "cancelled"
                             ? "Register Again"
-                            : "Sign Up"}
+                            : "Register for event"}
                         </button>
                       )}
                       {actions.cancel && (
@@ -331,8 +325,6 @@ function DemoEvent({ id }: { id: string }) {
                     switch to Participant to register.
                   </p>
                 )}
-              </div>
-            </div>
             <div className="demo-facts">
               <div>
                 <b>{spots}</b>
@@ -352,8 +344,8 @@ function DemoEvent({ id }: { id: string }) {
               </div>
             </div>
           </section>
-          <section className="card card-pad">
-            <h2>About this activity</h2>
+          <section className="event-about">
+            <h2>About this event</h2>
             <p className="about">{event.description}</p>
             <p className="soft-note small">
               Demonstration only. This is not a scheduled public event.
@@ -368,9 +360,10 @@ function DemoEvent({ id }: { id: string }) {
             </p>
           </section>
         </div>
-        <aside className="stack">
+        <aside className="stack event-sidebar editorial-sidebar">
+          <div className="event-cover-media"><EventPhoto event={event} /></div>
           <section className="card card-pad">
-            <h3>Event Location</h3>
+            <h2>Event location</h2>
             <p className="about">
               <b>{event.place}</b>
               <br />
@@ -385,7 +378,7 @@ function DemoEvent({ id }: { id: string }) {
             </p>
           </section>
           <section className="card card-pad">
-            <h3>Organizer</h3>
+            <h2>Organizer</h2>
             <p className="about">
               <b>{event.organizer}</b>
               <br />
@@ -425,10 +418,10 @@ function DemoProfile() {
   const list =
     tab === "Saved" ? saved : tab === "Past Activity" ? past : upcoming;
   return (
-    <div className="page">
-      <section className="card card-pad">
+    <div className="page profile-page">
+      <section className="card profile-header">
         <div className="row wrap">
-          <span className="avatar">
+          <span className="avatar large" aria-hidden="true">
             {person.name
               .split(" ")
               .map((n) => n[0])
@@ -439,14 +432,8 @@ function DemoProfile() {
             <p className="muted small">Fictional demo participant</p>
           </div>
         </div>
-        <p className="about">{person.bio}</p>
-        <Stats values={demoStats(state, person.id)} />
-        <p className="small muted">
-          Simulated community impact. These totals never appear on the real
-          leaderboard.
-        </p>
       </section>
-      <div className="tabs">
+      <div className="tabs" role="group" aria-label="Profile sections">
         {["Overview", "Upcoming", "Past Activity", "Saved"].map((t) => (
           <button
             key={t}
@@ -458,18 +445,15 @@ function DemoProfile() {
           </button>
         ))}
       </div>
-      <section className="card card-pad">
-        <h2>{tab === "Overview" ? "My Upcoming Events" : tab}</h2>
-        {tab === "Overview" && (
-          <p className="muted about">
-            Interests: {person.interests.join(" · ")}
-          </p>
-        )}
+      {tab === "Overview" ? (
+        <ProfileOverview bio={person.bio} interests={person.interests} stats={demoStats(state, person.id)} demo onPastActivity={() => setTab("Past Activity")} />
+      ) : <section className="card card-pad">
+        <h2>{tab}</h2>
         {list.length ? (
           list.map((e) => (
-            <div key={e.id}>
+            <div className="profile-event" key={e.id}>
               <EventCard event={e} href={eventHref(e)} />
-              {(tab === "Upcoming" || tab === "Overview") && <AddToCalendar event={e} demo />}
+              {tab === "Upcoming" && <AddToCalendar event={e} demo />}
               {tab === "Past Activity" && (
                 <p className="small muted">
                   {attendance.some((a) => a.eventId === e.id)
@@ -499,7 +483,7 @@ function DemoProfile() {
             <Link href="/demo">Explore activities</Link>
           </p>
         )}
-      </section>
+      </section>}
     </div>
   );
 }
@@ -508,9 +492,9 @@ function DemoLeaderboard() {
   const leaders = demoLeaders(state);
   const rank = leaders.findIndex((p) => p.id === state.participantId) + 1;
   return (
-    <div className="page">
+    <div className="page leaderboard-page">
       <div className="heading-row">
-        <h1>Community Leaderboard</h1>
+        <h1>Community leaderboard</h1>
         <p className="muted">
           Fictional neighbors, real examples of how verified participation adds
           up.
@@ -519,15 +503,15 @@ function DemoLeaderboard() {
       <div className="cols-main">
         <section className="card card-pad">
           <h2>Demo rankings · All time</h2>
-          <div className="demo-table-scroll">
+          <div className="demo-table-scroll table-wrap" tabIndex={0} role="region" aria-label="Demo rankings table">
             <table>
               <thead>
                 <tr>
-                  <th>Rank</th>
-                  <th>Participant</th>
-                  <th>Points</th>
-                  <th>Events</th>
-                  <th>Volunteer hours</th>
+                  <th scope="col" aria-label="Rank">#</th>
+                  <th scope="col">Participant</th>
+                  <th scope="col">Points</th>
+                  <th scope="col">Events</th>
+                  <th scope="col" aria-label="Volunteer hours">Hours</th>
                 </tr>
               </thead>
               <tbody>
@@ -587,8 +571,8 @@ function DemoOrganizer() {
     (Date.parse(event.endsAt) - Date.parse(event.startsAt)) / 60000,
   );
   return (
-    <div className="page">
-      <div className="heading-row">
+    <div className="page management-page organizer-page">
+      <div className="heading-row organizer-heading">
         <h1>Demo Organizer</h1>
         <p className="muted">Jordan Ellis · Fictional community coordinator</p>
       </div>

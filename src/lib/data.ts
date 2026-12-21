@@ -1,3 +1,4 @@
+import { formatEventDate, formatEventTime } from "./event-date.ts";
 import { categoryImages } from "./event-images.ts";
 import { safeEventWebsite } from "./event-actions.ts";
 import {
@@ -6,6 +7,7 @@ import {
   type CategoryId,
   type EventType,
 } from "./categories.ts";
+import { coarseLocation, eventLocationDisplay } from "./event-location.ts";
 import { matchesDate } from "./discovery-dates.ts";
 export type EventRow = {
   event_series?: import("./series-horizon.ts").SeriesHorizon | null;
@@ -66,36 +68,19 @@ export type Event = {
   distance?: number;
   approximateLocation?: boolean;
   requiresSignIn?: boolean;
+  /** Server-derived public area, separate from the authenticated venue. */
+  publicArea?: string;
 };
 export function eventFromRow(value: unknown): Event {
   const row = value as EventRow;
-  const zone = { timeZone: row.timezone };
   return {
     id: row.id,
     seriesId: row.series_id,
     recurrenceSummary: row.recurrence_summary,
     title: row.title,
     type: categoryForValue(row.category).type,
-    date: new Intl.DateTimeFormat("en-US", {
-      ...zone,
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(new Date(row.starts_at)),
-    time:
-      new Intl.DateTimeFormat("en-US", {
-        ...zone,
-        hour: "numeric",
-        minute: "2-digit",
-      }).format(new Date(row.starts_at)) +
-      " – " +
-      new Intl.DateTimeFormat("en-US", {
-        ...zone,
-        hour: "numeric",
-        minute: "2-digit",
-        timeZoneName: "short",
-      }).format(new Date(row.ends_at)),
+    date: formatEventDate(row.starts_at, row.timezone),
+    time: `${formatEventTime(row.starts_at, row.timezone, false)} – ${formatEventTime(row.ends_at, row.timezone)}`,
     place: row.location_name,
     address: row.address,
     locationZip: row.location_zip,
@@ -130,6 +115,24 @@ export function milesBetween(a: Coordinates, b: Coordinates) {
       Math.sin(dlon / 2) ** 2;
   return 3958.8 * 2 * Math.atan2(Math.sqrt(n), Math.sqrt(Math.max(0, 1 - n)));
 }
+export type PublicEvent = Event & {
+  requiresSignIn: true; approximateLocation: true; publicArea: string;
+  address: ""; description: ""; organizer: ""; organizerId: ""; capacity: 0;
+};
+
+/** Reject mixed/full rows before an anonymous discovery payload reaches the UI. */
+export function isPublicEvent(event: Event): event is PublicEvent {
+  if (!event || typeof event !== "object") return false;
+  const point = coarseLocation(event);
+  return event.requiresSignIn === true && event.approximateLocation === true
+    && typeof event.publicArea === "string" && Boolean(event.publicArea) && event.publicArea === event.place
+    && point !== null && point.latitude === event.latitude && point.longitude === event.longitude
+    && event.address === "" && event.description === "" && event.organizer === ""
+    && event.organizerId === "" && event.capacity === 0 && !event.locationZip
+    && !event.externalOrganizer && !event.externalOrganization && !event.externalContact && !event.externalWebsite
+    && event.image === categoryImages[categoryForType(event.type).type].src;
+}
+
 export function filterEvents(
   events: Event[],
   query: string,
@@ -140,10 +143,10 @@ export function filterEvents(
   now = new Date(),
 ) {
   return events
-    .map((e) => ({
-      ...e,
-      distance: origin ? milesBetween(origin, e) : undefined,
-    }))
+    .map((e) => {
+      const point = e.requiresSignIn ? coarseLocation(e) : e;
+      return { ...e, distance: origin && point ? milesBetween(origin, point) : undefined };
+    })
     .filter((e) => {
       return (
         e.status === "approved" &&
@@ -151,11 +154,8 @@ export function filterEvents(
         (!types.length || types.includes(e.type)) &&
         [
           e.title,
-          e.place,
-          e.description,
-          e.address,
-          e.organizer,
-          e.externalOrganization ?? "",
+          eventLocationDisplay(e).place,
+          ...(e.requiresSignIn ? [] : [e.description, e.address, e.organizer, e.externalOrganization ?? ""]),
           categoryForType(e.type).label,
           categoryForType(e.type).value,
           e.type,

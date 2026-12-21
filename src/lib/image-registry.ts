@@ -375,5 +375,43 @@ export const imageRegistry: ImageRecord[] = [
     "humanApproval": "not-required-for-graphic",
     "active": true,
     "sha256": "8f78d1b96c0238591009b95c17bd466554fe0a0681688473ef82ee7fe331e193"
+  },
+  {
+    "id": "community-plaza-logo",
+    "filename": "/images/brand/logo.svg",
+    "usage": "brand",
+    "kind": "graphic",
+    "photographer": null,
+    "sourceUrl": "Project owner supplied Community Plaza logo artwork in chat, December 19, 2026",
+    "license": "Project owner supplied and approved brand artwork for website use",
+    "attribution": "None requested",
+    "evidence": "Deterministic vector rendition traced from the supplied non-photographic logo; SVG paths and solid fills only, no embedded or linked images. Approved exact artwork uses #06434A, #389B91 and #FFFFFF.",
+    "aiDisclosure": "Code-assisted vector tracing of supplied artwork; no generative image service used.",
+    "generativeHistory": "Not applicable to non-photographic brand graphics",
+    "verificationDate": "2026-12-19",
+    "status": "non-photographic",
+    "reviewer": "Project owner explicitly approved logo and favicon vector previews in chat, December 19, 2026",
+    "humanApproval": "approved",
+    "active": true,
+    "sha256": "c8d2f26784049a997a38338439909f619f08634bcae192165f840a385917a4c6"
+  },
+  {
+    "id": "community-plaza-favicon",
+    "filename": "/images/brand/favicon.svg",
+    "usage": "brand",
+    "kind": "graphic",
+    "photographer": null,
+    "sourceUrl": "Project owner supplied Community Plaza logo artwork in chat, December 19, 2026",
+    "license": "Project owner supplied and approved brand artwork for website use",
+    "attribution": "None requested",
+    "evidence": "Deterministic vector rendition traced from the supplied non-photographic logo; SVG paths and solid fills only, no embedded or linked images. Approved exact artwork uses #06434A, #389B91 and #FFFFFF.",
+    "aiDisclosure": "Code-assisted vector tracing of supplied artwork; no generative image service used.",
+    "generativeHistory": "Not applicable to non-photographic brand graphics",
+    "verificationDate": "2026-12-19",
+    "status": "non-photographic",
+    "reviewer": "Project owner explicitly approved logo and favicon vector previews in chat, December 19, 2026",
+    "humanApproval": "approved",
+    "active": true,
+    "sha256": "2b89a7315fde3e9955573a85c5395b5b908b34dbc26341b8da8278723f583b17"
   }
 ];

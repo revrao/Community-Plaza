@@ -1,5 +1,5 @@
 import "server-only";
-import { serverClient } from "./supabase/server";
+import { anonymousServerClient, serverClient } from "./supabase/server";
 import { coverBase } from "./event-covers";
 import { eventFromRow, type Event } from "./data";
 import { databaseMessage } from "./auth";
@@ -18,33 +18,38 @@ async function addEventCovers(events: Event[], db: Awaited<ReturnType<typeof ser
   });
 }
 export async function getEvents(date = "any", { includeCovers = true } = {}) {
+  let viewerId: string | null = null;
   try {
-    const db = await serverClient();
-    const { data: { user }, error: authError } = await db.auth.getUser();
+    const sessionClient = await serverClient();
+    const { data: { user }, error: authError } = await sessionClient.auth.getUser();
+    viewerId = authError ? null : user?.id ?? null;
+    const db = viewerId ? sessionClient : anonymousServerClient();
     const discovery = await db.rpc("discover_events", { p_date: date, p_query: "" });
     if (!discovery.error) {
       const events: Event[] = (discovery.data ?? []).map(
-        user && !authError ? eventFromRow : (row: EventPreviewRow) => eventFromPreview(row),
+        viewerId ? eventFromRow : (row: EventPreviewRow) => eventFromPreview(row),
       );
-      return { events: includeCovers ? await addEventCovers(events, db) : events, error: "" };
+      return { viewerId, events: includeCovers ? await addEventCovers(events, db) : events, error: "" };
     }
     // Additive migration can be installed after the application. Only an absent
     // function allows compatibility fallback; permission/errors must fail closed.
     if (!["PGRST202", "42883"].includes(discovery.error.code)) {
-      return { events: [], error: databaseMessage(discovery.error.message) };
+      return { viewerId, events: [], error: databaseMessage(discovery.error.message) };
     }
-    const query = user && !authError
+    const query = viewerId
       ? db.from("event_list").select("*").eq("status", "approved").gt("ends_at", new Date().toISOString())
       : db.from("event_previews").select("id,title,category,starts_at,ends_at,timezone,latitude,longitude");
     const { data, error } = await query.order("starts_at");
     return {
-      events: error ? [] : (data ?? []).map(user && !authError
+      viewerId,
+      events: error ? [] : (data ?? []).map(viewerId
         ? eventFromRow
         : row => eventFromPreview(row as EventPreviewRow)),
       error: error ? databaseMessage(error.message) : "",
     };
   } catch {
     return {
+      viewerId,
       events: [],
       error: "Unable to connect to the event database. Please try again.",
     };

@@ -20,3 +20,11 @@ export async function serverClient() {
     },
   });
 }
+
+/** Never reuse a possibly stale user token for anonymous discovery or cover lookup. */
+export function anonymousServerClient() {
+  const { url, key } = supabaseConfig();
+  return createServerClient(url, key, {
+    cookies: { getAll: () => [], setAll: () => {} },
+  });
+}

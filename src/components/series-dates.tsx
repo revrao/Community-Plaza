@@ -1,4 +1,5 @@
 "use client";
+import { formatEventStart } from '@/lib/event-date';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { browserClient } from '@/lib/supabase/browser';
@@ -15,7 +16,7 @@ export function SeriesDates({id}:{id:string}) {
     });
     return ()=>{active=false;};
   },[id]);
-  const format=(date:Occurrence)=>new Date(date.starts_at).toLocaleString('en-US',{timeZone:date.timezone,dateStyle:'medium',timeStyle:'short'});
+  const format=(date:Occurrence)=>formatEventStart(date.starts_at,date.timezone);
   if(!loading && !dates.length && !error)return null;
   return <section className="card card-pad series-date-picker"><h2>Recurring event</h2>
     {dates[0] && <><p>{dates[0].recurrence_summary}</p><p className="small muted">Next available · {format(dates[0])}</p>

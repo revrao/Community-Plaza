@@ -1,10 +1,10 @@
-# CommunityHub demonstration mode
+# Community Plaza demonstration mode
 
 ## Access and release
 
 Run `npm run dev`, sign in locally with an existing administrator account, and open http://127.0.0.1:3000/demo. Admins also have a **Demo Mode** account-menu link. Ordinary users and signed-out visitors cannot enter the demo. Every demo page and its layout use the existing server-side `roleAccess(..., true)` check. No demo passwords, public access tokens or new authorization system are introduced.
 
-This release is local only. Do not push or deploy until approved. The owner corrected `APP_ORIGIN` in Netlify separately; the corrected environment and this demo can be released together in one later deployment. Application origin handling still reads the exact variable name `APP_ORIGIN`. Local development leaves it unset so the browser's localhost origin is used. Production must use exactly `https://communityhub-pilot.netlify.app` with no trailing slash, whitespace or extra text. Existing Supabase callback allowlists remain necessary; no migration is needed for demo mode.
+The rebrand is locally verified and deployment requires approval. Local development leaves `APP_ORIGIN` unset. Production must use the current canonical HTTPS origin exactly, without a trailing slash, whitespace or extra text. The last documented origin is `https://communityhub-pilot.netlify.app`; `https://community-plaza.netlify.app` is proposed and unconfirmed. Coordinate the new origin with Netlify and Supabase callback allowlists at cutover. Demo Mode needs no migration. See [deployment preparation](NETLIFY_DEPLOYMENT.md) and [Milestone 5 verification](REBRAND_MILESTONE_5.md).
 
 ## Presentation walkthrough
 

@@ -1,18 +1,36 @@
 "use client";
 import { SeriesDates } from "./series-dates";
 import { AddToCalendar } from "./add-to-calendar";
-import { EventPhoto } from "./event-photo";
+import { EventCoverPhoto } from "./event-cover-photo";
 import Link from "next/link";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import type { Event } from "@/lib/data";
 import { useSession } from "./session-provider";
 import { browserClient } from "@/lib/supabase/browser";
-import { databaseMessage } from "@/lib/auth";
+import { databaseMessage, eventLoginHref, registrationErrorMessage } from "@/lib/auth";
 import { Category, Icon } from "./ui";
 import { EventMap } from "./event-map";
 import { eventActions, type RegistrationStatus } from "@/lib/event-actions";
-export function EventDetail({ event: e }: { event: Event }) {
+export function EventDetail({ event, viewerId }: { event: Event; viewerId: string }) {
+  const { access, isCurrentAccess } = useSession();
+  const router = useRouter();
+  const authorized = access.verified && access.viewerId === viewerId && isCurrentAccess(access);
+  useEffect(() => {
+    if (!access.verified || access.viewerId === viewerId) return;
+    if (!access.viewerId) router.replace(eventLoginHref(event.id));
+    else router.refresh();
+  }, [access.verified, access.viewerId, viewerId, event.id, router]);
+  return (
+    <>
+      {!authorized && <p className="page" role="status">Checking access to event details…</p>}
+      {/* Keep the existing map instance through a same-viewer verification, but never display it while unverified. */}
+      {access.viewerId === viewerId && <div hidden={!authorized} inert={!authorized}><EventDetailContent event={event} authorized={authorized} /></div>}
+    </>
+  );
+}
+
+function EventDetailContent({ event: e, authorized }: { event: Event; authorized: boolean }) {
   const { user, loading } = useSession();
   const router = useRouter();
   const [registration, setRegistration] = useState<RegistrationStatus>(null);
@@ -104,7 +122,7 @@ export function EventDetail({ event: e }: { event: Event }) {
     try {
       const { error } = await action();
       if (error) {
-        setError(error.message);
+        setError(registrationErrorMessage(error.message));
         return;
       }
       completed?.();
@@ -120,19 +138,14 @@ export function EventDetail({ event: e }: { event: Event }) {
   return (
     <div className="page event-detail-page">
       <Link className="backlink" href="/">
-        ← Back to map
+        ← Back to Explore
       </Link>
       {e.status !== "approved" && (
         <p className="soft-note">
           Event status: {e.status}. Registration is unavailable.
         </p>
       )}
-      <div className="cols-main">
-        <div className="stack">
-          <section className="card card-pad event-summary">
-            <div className="event-hero">
-              <EventPhoto event={e} />
-              <div className="event-intro">
+      <header className="editorial-event-heading event-intro">
                 <Category event={e} />
                 <h1>{e.title}</h1>
                 <div className="event-meta">
@@ -153,6 +166,10 @@ export function EventDetail({ event: e }: { event: Event }) {
                     {e.organizer}
                   </p>
                 </div>
+      </header>
+      <div className="cols-main editorial-event-grid">
+        <div className="stack editorial-story">
+          <section className="event-summary editorial-registration">
                 <div className="row wrap">
                   {checking ? (
                     <p role="status">Checking your event status…</p>
@@ -196,11 +213,11 @@ export function EventDetail({ event: e }: { event: Event }) {
                               )
                             }
                           >
-                            {actions.label}
+                            {registration === "cancelled" ? "Register again" : "Register for event"}
                           </button>
                         ) : (
                           <Link className="btn" href={login}>
-                            Sign Up for Event
+                            Sign in to register
                           </Link>
                         ))}
                       {actions.save &&
@@ -246,7 +263,7 @@ export function EventDetail({ event: e }: { event: Event }) {
                   <div className="event-website-actions">
                     {viewOnly && (
                       <p className="soft-note">
-                        Registration is not available through CommunityHub.
+                        Registration is not available through Community Plaza.
                         {!actions.ended && (e.externalWebsite
                           ? " Visit the event website for participation details."
                           : " Contact the organizer for participation details.")}
@@ -290,8 +307,6 @@ export function EventDetail({ event: e }: { event: Event }) {
                     {message}
                   </p>
                 )}
-              </div>
-            </div>
             {!viewOnly&&<div className="stats event-capacity">
               <div>
                 <b>{e.capacity}</b>
@@ -305,7 +320,7 @@ export function EventDetail({ event: e }: { event: Event }) {
           </section>
           {e.seriesId && <SeriesDates id={e.id} />}
           <section className="card card-pad event-about">
-            <h2>About This Event</h2>
+            <h2>About this event</h2>
             <p className="muted about preserve-lines">{e.description}</p>
             <hr />
             {!viewOnly&&<><h3>Participation</h3>
@@ -359,9 +374,10 @@ export function EventDetail({ event: e }: { event: Event }) {
             )}
           </section>
         </div>
-        <aside className="stack event-sidebar">
-          <section className="card card-pad">
-            <h2>Event Location</h2>
+        <aside className="stack event-sidebar editorial-sidebar">
+          <div className="event-cover-media"><EventCoverPhoto event={e} enlarge={authorized} /></div>
+          <section className="editorial-location">
+            <h2>Event location</h2>
             <div className="location-map">
               <EventMap events={[e]} />
             </div>
@@ -377,7 +393,7 @@ export function EventDetail({ event: e }: { event: Event }) {
               {e.locationZip ? "Open approximate area ↗" : "Open directions ↗"}
             </a>
           </section>
-          <section className="card card-pad event-organizer">
+          <section className="event-organizer editorial-organizer">
             <h2>Organizer</h2>
             <div className="event-organizer-identity">
               <span className="event-organizer-icon" aria-hidden="true"><Icon name="user" /></span>
@@ -393,7 +409,7 @@ export function EventDetail({ event: e }: { event: Event }) {
               </dl>
             )}
             {e.externalOrganizer && (
-              <p className="event-organizer-credit small muted">Listed by CommunityHub with the organizer’s permission.</p>
+              <p className="event-organizer-credit small muted">Listed by Community Plaza with the organizer’s permission.</p>
             )}
           </section>
         </aside>

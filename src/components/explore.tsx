@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { type Event, type Coordinates, filterEvents } from "@/lib/data";
 import { Category, EventCard, Icon } from "./ui";
 import { EventMap } from "./event-map";
+import { eventLocationDisplay } from "@/lib/event-location";
 import { locateOnce } from "@/lib/browser-location";
 import { categoryStyle, categories, type EventType } from "@/lib/categories";
 import { dateFilters, distanceFilters } from "@/lib/discovery-dates";
@@ -19,6 +20,8 @@ export function Explore({
   hostingAction,
   onDateChange,
   loadingEvents = false,
+  hideMap = false,
+  renderEventPhoto,
 }: {
   events: Event[];
   error: string;
@@ -29,6 +32,8 @@ export function Explore({
   hostingAction?: ReactNode;
   onDateChange?: (value: string) => void;
   loadingEvents?: boolean;
+  hideMap?: boolean;
+  renderEventPhoto?: (event: Event) => ReactNode;
 }) {
   const router = useRouter();
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -54,7 +59,6 @@ export function Explore({
   const [types, setTypes] = useState<EventType[]>([]);
   const [date, setDate] = useState("any");
   const [distance, setDistance] = useState("any");
-  const legendRef = useRef<HTMLDetailsElement>(null);
   const resultsRef = useRef<HTMLElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [mobileMap, setMobileMap] = useState(false);
@@ -65,7 +69,6 @@ export function Explore({
       if (wide.matches && !optInMap) setMapLoaded(true);
     };
     enableDesktopMap();
-    if (!wide.matches && legendRef.current) legendRef.current.open = false;
     wide.addEventListener("change", enableDesktopMap);
     return () => wide.removeEventListener("change", enableDesktopMap);
   }, [optInMap]);
@@ -118,14 +121,14 @@ export function Explore({
     if (!card) return;
     const item = card.getBoundingClientRect();
     const bounds = pane.getBoundingClientRect();
-    if (item.top < bounds.top || item.bottom > bounds.bottom) {
-      pane.scrollBy({ top: item.top - bounds.top - 12 });
+    if (item.top < Math.max(bounds.top, 76) || item.bottom > Math.min(bounds.bottom, window.innerHeight)) {
+      card.scrollIntoView({ block: "nearest" });
     }
   };
   return (
     <div className={`explore explore-discovery${expanded ? " map-expanded" : ""}${mobileMap ? " mobile-map-visible" : ""}`}>
       <header className="discovery-toolbar">
-        <h1 className="sr-only">Explore your community</h1>
+        <h1>Explore your community</h1>
         <div className="discovery-search-row">
           <div className="search-field">
             <label className="sr-only" htmlFor="search">Find an opportunity</label>
@@ -133,35 +136,38 @@ export function Explore({
             <input id="search" placeholder="Search events or places…" value={query}
               maxLength={200} onChange={(e) => changeQuery(e.target.value)} />
           </div>
-          <label className="sr-only" htmlFor="date">Date</label>
-          <select id="date" value={date} onChange={(e) => {
-            setDate(e.target.value);
-            onDateChange?.(e.target.value);
-            setSelected(null);
-          }}>
-            {dateFilters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-          <details className="discovery-more">
-            <summary className="btn outline">Filters{distance !== "any" ? " (1)" : ""}</summary>
+          <details className="discovery-more category-filter" data-active={types.length > 0}>
+            <summary className="btn outline">{types.length ? `${types.length} categories` : "All categories"}<span aria-hidden="true">▾</span></summary>
+            <div className="discovery-more-panel" role="group" aria-label="Filter by category">
+              {categories.map(category => <label className="category-filter-option" key={category.type} style={categoryStyle(category)}>
+                <input type="checkbox" checked={types.includes(category.type)} onChange={() => setTypes(current => current.includes(category.type) ? current.filter(type => type !== category.type) : [...current, category.type])} />
+                <Icon name={category.icon} />{category.label}
+              </label>)}
+              <button className="btn ghost" onClick={() => setTypes([])}>All categories</button>
+            </div>
+          </details>
+          <div className="discovery-date-filter" data-active={date !== "any"}>
+            <label className="sr-only" htmlFor="date">Date</label>
+            <select id="date" value={date} onChange={(e) => {
+              setDate(e.target.value); onDateChange?.(e.target.value); setSelected(null);
+            }}>
+              {dateFilters.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <span aria-hidden="true">▾</span>
+          </div>
+          <details className="discovery-more distance-filter" data-active={distance !== "any"}>
+            <summary className="btn outline">{distance === "any" ? "Any distance" : `Within ${distance} mi`}<span aria-hidden="true">▾</span></summary>
             <div className="discovery-more-panel">
               <label className="field-label" htmlFor="distance">Distance</label>
               <select id="distance" value={distance} onChange={e => setDistance(e.target.value)}>
                 <option value="any">Any distance</option>
                 {distanceFilters.map(miles => <option key={miles} value={miles}>Within {miles} {miles === "1" ? "mile" : "miles"}</option>)}
               </select>
-              <div className="row wrap">
-                <button className="btn outline" onClick={locate}><Icon name="pin" />Use my location</button>
-                <button className="btn ghost" onClick={reset}>Reset filters</button>
-              </div>
+              <button className="btn outline" onClick={locate}><Icon name="pin" />Use my location</button>
             </div>
           </details>
-          <button className="btn outline discovery-desktop-toggle" aria-controls="explore-results" aria-expanded={!expanded}
-            onClick={() => {
-              setExpanded(!expanded);
-              if (expanded) requestAnimationFrame(() => focusListing(selected));
-            }}>
-            <Icon name={expanded ? "list" : "map"} />{expanded ? "Show events" : "Expand map"}
-          </button>
+        </div>
+        <div className="discovery-view-actions">
           <button className="btn discovery-mobile-toggle" onClick={() => {
             if (!mobileMap && !optInMap) setMapLoaded(true);
             setMobileMap(!mobileMap);
@@ -170,17 +176,10 @@ export function Explore({
             <Icon name={mobileMap ? "list" : "map"} />{mobileMap ? "Show list" : "Show map"}
           </button>
         </div>
-        <div className="discovery-categories" role="group" aria-label="Filter by category">
-          <button className="discovery-category" aria-pressed={!types.length} onClick={() => setTypes([])}>All</button>
-          {categories.map(category => (
-            <button key={category.type} className="discovery-category" style={categoryStyle(category)}
-              aria-label={category.label} aria-pressed={types.includes(category.type)}
-              onClick={() => setTypes(current => current.includes(category.type)
-                ? current.filter(type => type !== category.type) : [...current, category.type])}>
-              <Icon name={category.icon} />{category.shortLabel}
-            </button>
-          ))}
-        </div>
+        {(filterCount > 0 || query.trim() || origin) && <div className="discovery-active" role="group" aria-label="Active filters">
+          {categories.filter(category => types.includes(category.type)).map(category => <button key={category.type} className="pill selected" onClick={() => setTypes(current => current.filter(type => type !== category.type))} aria-label={`Remove ${category.label} filter`}>{category.shortLabel} ×</button>)}
+          <button className="linkbutton" onClick={reset}>Reset filters</button>
+        </div>}
         {(locationMessage || (distance !== "any" && !origin)) && <p className="small muted discovery-location" role="status">
           {distance !== "any" && !origin
             ? "Set your location or choose a map point to apply distance filtering."
@@ -190,18 +189,18 @@ export function Explore({
       </header>
       <aside id="explore-results" className="results-pane" ref={resultsRef} aria-label="Event results" tabIndex={0}>
         <div className="results-heading">
-          <h2>{origin ? "Nearby Opportunities" : "Upcoming Opportunities"}</h2>
+          <h2>{origin ? "Nearby events" : "Upcoming events"}</h2>
           <span className="small muted" aria-live="polite">
             {list.length} {list.length === 1 ? "result" : "results"}
           </span>
         </div>
         <p className="results-sort small muted" aria-live="polite">
-          {origin ? "Location-based browsing · Sorted by nearest" : "Sorted by soonest · No reference location selected"}
+          {origin ? "Sorted by nearest" : "Sorted by soonest"}
         </p>
         {list.some((item) => item.requiresSignIn) && (
-          <p className="results-access small"><Icon name="lock" /> Sign in to view full event details.</p>
+          <p className="results-access small"><Icon name="lock" /> Approximate locations shown. Sign in for full details.</p>
         )}
-        {loadingEvents && <p role="status">Loading opportunities for this date range…</p>}
+        {loadingEvents && <p role="status">Loading events for this date range…</p>}
         <div className="results-list">
           {error ? (
             <div className="error-note" role="alert">
@@ -220,6 +219,7 @@ export function Explore({
                 onBlur={() => setHighlighted(current => current === e.id ? null : current)}>
               <EventCard
                 event={e}
+                photo={renderEventPhoto?.(e)}
                 href={`${basePath}/events/${e.id}`}
               /></div>
             ))
@@ -250,63 +250,75 @@ export function Explore({
           {basePath ? <Link href="/demo/organizer">Demo Organizer</Link> : hostingAction}
         </div>
       </aside>
-      <section className="map-pane" aria-label="Local opportunities map">
-        {mapLoaded ? (
-          <EventMap
-            events={list}
-            origin={origin}
-            onSelect={focusListing}
-            highlightedId={highlighted}
-            selectedId={selected}
-            onPick={(area) => {
-              setOrigin(area);
-              setLocationMessage(
-                "Distance is measured from your selected map point. Your position is not saved.",
-              );
-            }}
-            onArea={(area) => {
-              setOrigin(area);
-              setDistance((current) => (current === "any" ? "10" : current));
-              setLocationMessage(
-                "Showing events near the selected map center.",
-              );
-            }}
-          />
-        ) : (
-          <div className="demo-map-start">
-            <Icon name="map" />
-            <h2>Explore Los Angeles</h2>
-            <p>{list.length} fictional activities across the city.</p>
-            <button className="btn" onClick={() => setMapLoaded(true)}>
-              Load interactive map
-            </button>
-            <p className="small muted">
-              Uses one standard Mapbox map load. No location-search services.
-            </p>
-          </div>
-        )}
-        {event && (
-          <div className="map-popover">
-            <div className="row between">
-              <Category event={event} />
-              <button
-                className="close"
-                aria-label="Close preview"
-                onClick={() => setSelected(null)}
-              >
-                ×
+      <section className="map-pane" aria-label="Local opportunities map" aria-hidden={hideMap || undefined} inert={hideMap} style={hideMap ? { visibility: "hidden" } : undefined}>
+        <header className="discovery-map-heading">
+          <h2>Event map</h2>
+          <button className="btn outline discovery-desktop-toggle" aria-controls="explore-results" aria-expanded={!expanded}
+            onClick={() => {
+              setExpanded(!expanded);
+              if (expanded) requestAnimationFrame(() => focusListing(selected));
+            }}>
+            <Icon name={expanded ? "list" : "map"} />{expanded ? "Show events" : "Expand map"}
+          </button>
+        </header>
+        <div className="discovery-map-body">
+          {mapLoaded ? (
+            <EventMap
+              events={list}
+              origin={origin}
+              onSelect={focusListing}
+              highlightedId={highlighted}
+              selectedId={selected}
+              onPick={(area) => {
+                setOrigin(area);
+                setLocationMessage(
+                  "Distance is measured from your selected map point. Your position is not saved.",
+                );
+              }}
+              onArea={(area) => {
+                setOrigin(area);
+                setDistance((current) => (current === "any" ? "10" : current));
+                setLocationMessage(
+                  "Showing events near the selected map center.",
+                );
+              }}
+            />
+          ) : (
+            <div className="demo-map-start">
+              <Icon name="map" />
+              <h2>Explore Los Angeles</h2>
+              <p>{list.length} fictional activities across the city.</p>
+              <button className="btn" onClick={() => setMapLoaded(true)}>
+                Load interactive map
               </button>
+              <p className="small muted">
+                Uses one standard Mapbox map load. No location-search services.
+              </p>
             </div>
-            <h3>{event.title}</h3>
-            <p className="muted small">
-              {event.date} · {event.place}{(event.locationZip || event.approximateLocation) ? " · Approximate location" : ""}
-            </p>
-            <Link className="btn" prefetch={false} href={event.requiresSignIn ? eventLoginHref(event.id) : `${basePath}/events/${event.id}`}>
-              {event.requiresSignIn ? "Sign in for details" : "View Details"} <Icon name={event.requiresSignIn ? "lock" : "arrow"} />
-            </Link>
-          </div>
-        )}
-        <details className="category-legend" ref={legendRef} open>
+          )}
+          {event && (
+            <div className="map-popover">
+              <div className="row between">
+                <Category event={event} />
+                <button
+                  className="close"
+                  aria-label="Close preview"
+                  onClick={() => setSelected(null)}
+                >
+                  ×
+                </button>
+              </div>
+              <h3>{event.title}</h3>
+              <p className="muted small">
+                {event.date} · {eventLocationDisplay(event).place}{eventLocationDisplay(event).approximate ? " · Approximate location" : ""}
+              </p>
+              <Link className="btn" prefetch={false} href={event.requiresSignIn ? eventLoginHref(event.id) : `${basePath}/events/${event.id}`}>
+                {event.requiresSignIn ? "Sign in for details" : "View Details"} <Icon name={event.requiresSignIn ? "lock" : "arrow"} />
+              </Link>
+            </div>
+          )}
+        </div>
+        <details className="category-legend">
           <summary>Map legend</summary>
           <ul>
             {categories.map((category) => (

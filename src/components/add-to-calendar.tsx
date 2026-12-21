@@ -6,7 +6,7 @@ export function AddToCalendar({event, demo = false}: { event: Event; demo?: bool
   return <button type="button" className="btn outline calendar-action" onClick={() => {
     const blob = new Blob([createCalendar(event,demo)], {type:"text/calendar;charset=utf-8"});
     const url = URL.createObjectURL(blob), anchor = document.createElement("a");
-    anchor.href = url; anchor.download = `${demo ? "demo-" : ""}communityhub-event.ics`;
+    anchor.href = url; anchor.download = `${demo ? "demo-" : ""}community-plaza-event.ics`;
     document.body.appendChild(anchor); anchor.click(); anchor.remove();
     setTimeout(()=>URL.revokeObjectURL(url),10000);
   }}>{demo ? "Add demo event to calendar" : "Add to Calendar"}</button>;

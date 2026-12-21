@@ -28,5 +28,5 @@ export default async function Page({
       </div>
     );
   if (!event) notFound();
-  return <EventDetail key={event.id} event={event} />;
+  return <EventDetail key={event.id} event={event} viewerId={user.id} />;
 }
