@@ -5,7 +5,9 @@ import "./globals.css";
 import "./product.css";
 import { Shell } from "@/components/shell";
 export const metadata: Metadata = {
-  title: { default: "CommunityHub | Explore", template: "CommunityHub | %s" },
+  applicationName: "Community Plaza",
+  icons: { icon: { url: "/images/brand/favicon.svg", type: "image/svg+xml", sizes: "any" } },
+  title: { default: "Community Plaza | Explore", template: "Community Plaza | %s" },
   description:
     "Discover local volunteering opportunities and community events.",
 };

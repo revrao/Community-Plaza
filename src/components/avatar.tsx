@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { avatarSources } from "@/lib/avatars";
+import { avatarInitials, avatarSources } from "@/lib/avatars";
 export function Avatar({
   name,
   customUrl,
@@ -16,14 +16,7 @@ export function Avatar({
   const source = avatarSources(customUrl, googleUrl).find(
     (url) => !failed.includes(url),
   );
-  const initials =
-    name
-      .trim()
-      .split(/\s+/)
-      .map((part) => part[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase() || "○";
+  const initials = avatarInitials(name);
   return (
     <span className={`avatar ${className}`} aria-hidden="true">
       {source ? (

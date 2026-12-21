@@ -1,5 +1,6 @@
 import records from "../data/us-zip-locations.json" with { type: "json" };
-import { eventFromRow, type EventRow } from "./data.ts";
+import { coarseLocation } from "./event-location.ts";
+import { eventFromRow, type EventRow, type PublicEvent } from "./data.ts";
 
 export type EventPreviewRow = Pick<EventRow,
   "series_id" | "recurrence_summary" | "id" | "title" | "category" | "starts_at" | "ends_at" | "timezone" | "latitude" | "longitude"
@@ -19,7 +20,7 @@ function areaLabel(latitude: number, longitude: number): string {
       placesByCell.set(key, cell);
     }
   }
-  // This only receives already-coarsened coordinates. Use a nearby reference
+  // Use only coarsened coordinates for a nearby reference
   // place for orientation, with a generic label outside the dataset coverage.
   let nearest = "";
   let maxDistanceSquared = 0.15 ** 2;
@@ -39,7 +40,10 @@ function areaLabel(latitude: number, longitude: number): string {
   return nearest ? `Near ${nearest}` : "Approximate map area";
 }
 
-export function eventFromPreview(row: EventPreviewRow) {
+export function eventFromPreview(row: EventPreviewRow): PublicEvent {
+  const point = coarseLocation(row);
+  if (!point) throw new Error("Invalid event preview location.");
+  const publicArea = areaLabel(point.latitude, point.longitude);
   return {
     ...eventFromRow({
       id: row.id,
@@ -50,16 +54,20 @@ export function eventFromPreview(row: EventPreviewRow) {
       starts_at: row.starts_at,
       ends_at: row.ends_at,
       timezone: row.timezone,
-      latitude: row.latitude,
-      longitude: row.longitude,
-      location_name: areaLabel(row.latitude, row.longitude),
+      ...point,
+      location_name: publicArea,
       address: "",
       description: "",
       organizer_id: "",
       capacity: 0,
       status: "approved",
     }),
+    publicArea,
+    address: "",
+    description: "",
     organizer: "",
+    organizerId: "",
+    capacity: 0,
     approximateLocation: true,
     requiresSignIn: true,
   };

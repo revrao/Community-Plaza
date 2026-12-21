@@ -157,7 +157,7 @@ export function ManageOrganizers({
         Admin accounts are protected. Private email addresses are visible only
         to administrators.
       </p>
-      <div className="stats" aria-label="Organizer totals">
+      <div className="stats" role="group" aria-label="Organizer totals">
         <div>
           <b>{loaded ? data.organizer_count : "—"}</b>
           <span>Approved organizers</span>

@@ -1,10 +1,11 @@
-# Netlify pilot deployment preparation
+# Community Plaza — Netlify pilot release preparation
 
 Prepared for deployment; **no site was deployed and no Supabase, Google, or Mapbox dashboard setting was changed**. Importing a Git repository into Netlify can immediately trigger a first deployment. Do the deployment steps below only after the owner approves. If the repository is already linked to a Netlify site, pause automatic publishing before pushing preparation changes when deployment is not authorized.
 
 ## Build settings
 
-- Repository: existing Community-Hub repository; production branch `main`.
+- Existing repository: `revrao/Community-Hub`; planned rename to `revrao/Community-Plaza` pending approval for execution. Production branch documented as `main`; verify actual linked branch and deploy SHA.
+- Last documented site: `https://communityhub-pilot.netlify.app` (live status unverified). Proposed new origin: `https://community-plaza.netlify.app` (availability and final selection unconfirmed). Retain the existing project/site ID.
 - Base directory: repository root (leave blank).
 - Package directory: default/root (no monorepo override).
 - Build command: `npm run build`.
@@ -26,12 +27,13 @@ Set the following for the **Production** deploy context in Netlify's environment
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — existing public publishable key; Builds and Functions scopes.
 - `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` — existing public Mapbox token; Builds scope (Functions is also safe). The existing alias `NEXT_PUBLIC_MAPBOX_TOKEN` is supported, but choose one name consistently.
 - `APP_ORIGIN` — final canonical HTTPS origin, for example `https://YOUR_SITE.netlify.app`, with no trailing slash, path, query, or fragment; Functions scope (Builds and Functions is also safe).
+- `SUPABASE_EVENT_COVER_SERVICE_KEY` — existing Supabase secret or legacy service-role key for private event-cover storage and delivery; Production Functions only, treated as a secret.
 
 The three `NEXT_PUBLIC_*` values are intentionally public in browser bundles. Changes require a new build. Server-side Supabase authentication still needs its public URL/key at runtime. `APP_ORIGIN` stabilizes callback URLs, secure OAuth return cookies and same-origin POST/DELETE checks when Netlify forwards a request through an internal HTTP host. It is server-only, not a secret. Leave it empty for local development.
 
 Node selection normally also selects the Functions runtime. If explicitly overriding it in Netlify, use `AWS_LAMBDA_JS_RUNTIME=nodejs24.x` through the dashboard, not `netlify.toml`. No override is otherwise required. Remove any old `NODE_VERSION` setting that conflicts with `.nvmrc`, or set it to `24`.
 
-Do **not** add a Supabase service-role key, database password/connection string, Google client secret, or Netlify access token to the application environment. No migration is run by the build. All five migrations are already applied.
+Keep the cover key exclusively in the named server-side variable above. Do not add database passwords/connection strings, Google client secrets, or Netlify access tokens to the app environment. Never expose the cover key through a public variable. Builds run no migrations. The repository contains 15 migrations; hosted application must be verified, especially `202612150015_recurring_external_listing_permissions.sql`. If missing, obtain separate approval for a migration plan before releasing.
 
 Deploy previews on other origins intentionally fail the production origin check for Google-start/photo mutations. For the pilot, test authentication only on the canonical production origin; keep preview auto-publishing/auth testing disabled. A separate preview setup would need a context-specific origin and explicitly approved provider allowlists.
 
@@ -47,13 +49,13 @@ Netlify references: [Functions runtime and binary payload limits](https://docs.n
 
 ## Manual settings — perform only with owner approval
 
-Choose the canonical Netlify/custom hostname first and use it consistently below. Do not authorize broad wildcard production callbacks.
+Confirm the canonical Netlify/custom hostname and availability first. The proposed Community Plaza URL is pending. Record the previous successful Netlify deploy ID/SHA and provider settings, lock automatic publishing before pushing or relinking, and disable preview/build triggers if deployments are not approved. Prefer verifying the candidate on the existing origin before coordinating the URL transition. Do not authorize broad wildcard production callbacks.
 
 1. **Netlify:** configure the build settings and environment variables above before approving the first build/deployment. Keep automatic deploys paused if you link the repo earlier. No CLI login/deploy was performed during preparation.
-2. **Supabase → Authentication → URL Configuration:** set Site URL to `https://YOUR_SITE.netlify.app`; add the exact Redirect URL `https://YOUR_SITE.netlify.app/auth/callback`. Retain local callbacks only if local testing is still needed. The optional token-hash email template uses Site URL plus `/auth/confirm`; the existing email-code signup flow uses `/auth/callback`.
+2. **Supabase → Authentication → URL Configuration:** add the exact Redirect URL `https://YOUR_SITE.netlify.app/auth/callback`. At the coordinated hostname cutover set Site URL and production APP_ORIGIN to the new exact HTTPS origin, and publish a build with matching configuration. Retain old/local exact callbacks temporarily only while needed and controlled. The optional token-hash email template uses Site URL plus `/auth/confirm`; the existing email-code signup flow uses `/auth/callback`.
 3. **Google Cloud OAuth web client:** add the canonical HTTPS origin to Authorized JavaScript origins. Google's Authorized redirect URI remains the **Supabase** callback shown in the Supabase Google-provider dashboard (`https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`), not the Netlify URL. Keep the client ID/secret only in Supabase. Confirm the Google audience/test-user list permits the intended pilot users; publish/verification requirements depend on the configured audience and scopes.
 4. **Mapbox token restrictions:** allow the exact production origin/site URL as appropriate in Mapbox's URL restriction UI, including your custom domain if used. Permanent Geocoding access is no longer needed by the application. Do not replace a public token with a secret token.
-5. **Supabase email delivery:** confirm pilot recipients can receive confirmation emails with the existing provider/SMTP setup and rate limits. No SMTP configuration was changed.
+5. **Supabase email delivery:** confirm pilot recipients can receive confirmation emails with the existing provider/SMTP setup and rate limits. Review active email templates and sender display name for Community Plaza, preserving token variables and link behavior. Check Google consent branding and any required verification before cutover. No SMTP configuration was changed.
 6. After approval, deploy and smoke-test: signup/email confirmation, password login/logout, Google callback/session persistence, photo upload/replacement/removal (including a 4–5 MiB image), private-route protection, Mapbox tiles/manual location pins, event create/approval/discovery, RSVP/cancel/re-register, and the two-account attendance/leaderboard workflow on HTTPS. Check Netlify function logs for failures without copying session tokens or OAuth query parameters into reports.
 
 Provider instructions: [Supabase redirects](https://supabase.com/docs/guides/auth/redirect-urls), [Supabase Google OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google).
@@ -62,4 +64,6 @@ Provider instructions: [Supabase redirects](https://supabase.com/docs/guides/aut
 
 The owner reports the hosted two-account attendance verification test completed successfully. This is owner-confirmed local/hosted-backend acceptance, not a Netlify deployment test. Production HTTPS redirects, Netlify adapter packaging, native Sharp execution, and large upload transport can only be fully confirmed after the first approved deployment.
 
-Readiness checks passed: `npm test` (database/RLS suite plus 22 logic/image tests), `npm run build`, and `npm run typecheck`. A local production server using a canonical HTTPS test origin redirected `/auth/confirm` to that origin and rejected a foreign-origin photo mutation with HTTP 403. Source scan found no hardcoded localhost application URLs; credential scan found no local configuration values or private-key/token patterns in tracked/new files. No Netlify adapter build or deployment was performed.
+Milestone 5 local checks passed: `npm test` (93 logic tests, 70 organizer assertions and 102 recurrence/publication/storage assertions), image provenance, build and typecheck, 20 browser checks and 20 scoped accessibility scans. The unchanged Demo Mode dependency-graph test passed. See [Milestone 5 verification](REBRAND_MILESTONE_5.md). Hosted auth, public privacy, real Storage permissions, production schema and critical workflows still require verification. A local production server using a canonical HTTPS test origin redirected `/auth/confirm` to that origin and rejected a foreign-origin photo mutation with HTTP 403. Source scan found no hardcoded localhost application URLs; credential scan found no local configuration values or private-key/token patterns in tracked/new files. No Netlify adapter build or deployment was performed during local rebrand verification.
+
+If release or authentication fails, lock automatic publishing and restore the previous safe deploy when its origin/settings match. Otherwise coordinate restoration of the previous hostname, APP_ORIGIN, Supabase Site URL/allowlists, Google origins and Mapbox restrictions, or rebuild the previous safe commit for the controlled new hostname. Default hostname restoration is subject to availability. Confirm HTTPS, login and restricted-data behavior before resuming publishing. Preserve the database and Storage.

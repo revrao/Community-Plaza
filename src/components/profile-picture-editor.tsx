@@ -103,6 +103,7 @@ export function ProfilePictureEditor() {
         type="file"
         accept="image/jpeg,image/png,image/webp"
         aria-label="Choose a profile picture"
+        tabIndex={-1}
         disabled={busy}
         onChange={(e) => {
           const file = e.target.files?.[0];

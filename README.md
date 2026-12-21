@@ -1,10 +1,12 @@
-# CommunityHub
+# Community Plaza
 
-CommunityHub helps residents find local activities, register to participate, and track their contribution to the community. It brings volunteering, neighborhood events, learning, recreation, and professional connections into one responsive website, with tools for organizers and administrators to manage participation responsibly.
+Community Plaza helps residents find local activities, register to participate, and track their contribution to the community. It brings volunteering, neighborhood events, learning, recreation, and professional connections into one responsive website, with tools for organizers and administrators to manage participation responsibly.
 
 **Primary navigation:** Explore · Leaderboard · Profile
 
-**Pilot:** [communityhub-pilot.netlify.app](https://communityhub-pilot.netlify.app/)
+**Pilot (last documented URL; live status unverified):** [communityhub-pilot.netlify.app](https://communityhub-pilot.netlify.app/)
+
+**Planned release URL:** `https://community-plaza.netlify.app` (proposed; availability and final hostname unconfirmed).
 
 Start with the feature and workflow overview; expand the technical sections when setting up or contributing.
 
@@ -84,6 +86,8 @@ npm ci
 cp .env.example .env.local
 ```
 
+The current repository is `revrao/Community-Hub`. After the approved rename, use `https://github.com/revrao/Community-Plaza.git` and the resulting checkout directory. The rename is pending.
+
 Fill in `.env.local` using the variables below, set up Supabase, then start the app:
 
 ```sh
@@ -95,8 +99,8 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000). The development command bin
 <details>
 <summary>Supabase setup for a fresh project or teammate checkout</summary>
 
-1. Review and apply the seven SQL files in `supabase/migrations/` in filename order: profiles → events → registration/organizers → attendance/admin → profile photos → admin management → expanded categories. The latest file is `202611060007_opportunity_categories.sql`; all seven categories require its constraint update.
-2. **For an existing shared project, first confirm which migrations are already applied.** Do not rerun successful SQL, reset the database, or repair CLI migration history without coordinating with the owner. Startup and builds do not apply migrations.
+1. For a fresh project, review and apply all 15 SQL files in `supabase/migrations/` in filename order (001–015). The latest is `202612150015_recurring_external_listing_permissions.sql`.
+2. **For an existing shared project, first confirm which migrations are already applied.** Do not rerun successful SQL, reset the database, or repair CLI migration history without coordinating with the owner. Startup and builds do not apply migrations. Hosted application of 015 is unconfirmed and must be verified before release.
 3. Configure Supabase email authentication and callback allowlists for your local origin, normally `http://127.0.0.1:3000/auth/callback`. Confirm signup emails. Google sign-in additionally requires the Supabase Google provider and the corresponding Google OAuth client configuration.
 4. Create and confirm the first administrator account. With owner approval, use `supabase/admin/bootstrap_admin.sql` in SQL Editor, substituting the intended account locally. Never commit real identities or execute all admin utilities as setup scripts. Later promotions use Admin Dashboard → Manage Admins.
 5. Profile-picture storage and policies are created by the photo migration; there is no separate local upload directory to provision.
@@ -119,10 +123,11 @@ Copy names from [.env.example](.env.example). These are placeholders, not workin
 | `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` | `pk.YOUR_PUBLIC_TOKEN` | Public; needed for interactive map rendering |
 | `NEXT_PUBLIC_MAPBOX_TOKEN` | `pk.YOUR_PUBLIC_TOKEN` | Supported alternative to the Mapbox variable above; configure one consistently |
 | `APP_ORIGIN` | `https://YOUR_SITE.netlify.app` | Server-only, not a secret; canonical production origin; leave unset locally |
+| `SUPABASE_EVENT_COVER_SERVICE_KEY` | `YOUR_SERVER_ONLY_COVER_KEY` | Server-only secret; required for private event-cover storage/delivery functionality |
 
 `APP_ORIGIN` must be an exact HTTPS origin without a trailing slash, path, query, or extra text. It is used for production OAuth/origin handling. Public variables are embedded at build time; changing them requires rebuilding.
 
-**Never commit `.env.local`, database passwords, private backups, service-role keys, or OAuth secrets.** The application does not require a service-role key or database password. Google OAuth client credentials belong in Supabase's provider configuration, not browser variables. `.gitignore` excludes local environment files, dependencies, build output, and private backups.
+**Never commit `.env.local`, database passwords, private backups, service-role keys, or OAuth secrets.** Private event covers require the server-only Supabase secret or legacy service-role key in `SUPABASE_EVENT_COVER_SERVICE_KEY`. Scope it to Functions in Netlify and never expose it through `NEXT_PUBLIC_*`. No database password is required by the application. Google OAuth client credentials belong in Supabase's provider configuration, not browser variables. `.gitignore` excludes local environment files, dependencies, build output, and private backups.
 
 </details>
 

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "./session-provider";
 import { Avatar } from "./avatar";
 import { Icon } from "./ui";
+import { avatarInitials } from "@/lib/avatars";
 import { accountLinks } from "@/lib/profile-navigation";
 export function AccountMenu() {
   const { user, profile, role, loading, signOut, avatarUrl } = useSession();
@@ -38,8 +39,8 @@ export function AccountMenu() {
   }, [open]);
   if (loading)
     return (
-      <span className="avatar" aria-label="Loading account">
-        ○
+      <span className="avatar" role="status">
+        <span aria-hidden="true">○</span><span className="sr-only">Loading account</span>
       </span>
     );
   if (!user)
@@ -63,7 +64,7 @@ export function AccountMenu() {
         ref={trigger}
         type="button"
         className="account-trigger"
-        aria-label="Open account menu"
+        aria-label={`Open account menu — ${avatarInitials(name)}, ${name}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}

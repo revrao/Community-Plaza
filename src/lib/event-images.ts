@@ -12,6 +12,6 @@ export const unavailableEventImage = "/images/categories/unavailable.svg";
 export function eventImageSource(image: string | null | undefined, type: string) {
  const value = image?.trim();
  // Stock and event-specific assets need an exact approved registry entry; never trust a URL alone.
- if (value && imageRegistry.some(r => r.filename === value && isDisplayApproved(r))) return value;
+ if (value && imageRegistry.some(r => r.filename === value && r.usage !== "brand" && isDisplayApproved(r))) return value;
  return categoryImages[categoryForType(type).type].src;
 }

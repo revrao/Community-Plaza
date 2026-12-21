@@ -213,7 +213,7 @@ export function EventLocationPicker({ initial, onChange }: {
       </button>
       <p className="small muted">Address lookup: US Census Bureau. This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau.</p>
       {matches.length > 0 && (
-        <div className="stack" aria-label="Matching addresses">
+        <div className="stack" role="group" aria-label="Matching addresses">
           {matches.map(match => (
             <button type="button" className="btn outline"
               key={`${match.address}-${match.latitude},${match.longitude}`}

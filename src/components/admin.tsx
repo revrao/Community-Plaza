@@ -1,4 +1,5 @@
 "use client";
+import { formatEventStart } from "@/lib/event-date";
 import { categoryForValue } from "@/lib/categories";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
@@ -82,13 +83,16 @@ export function Admin() {
     }
   };
   return (
-    <div className="page management-page">
-      <div className="heading-row">
+    <div className="page management-page admin-page">
+      <header className="row between wrap heading-row">
+        <div>
         <h1>Administration</h1>
         <p className="muted about">
           Review community opportunities, organizers, and reported content.
         </p>
-      </div>
+        </div>
+        <Link className="btn outline" href="/admin/events">External listings</Link>
+      </header>
       {error && (
         <p className="error-note" role="alert">
           {error}
@@ -99,7 +103,6 @@ export function Admin() {
           {message}
         </p>
       )}
-      <p><Link className="btn outline" href="/admin/events">Create or manage external listings</Link></p>
       <div className="tabs">
         {[
           "Event Approvals",
@@ -155,11 +158,11 @@ export function Admin() {
                 <h3>{e.title}</h3>{e.series_id && <p className="small muted">{e.recurrence_summary} · Review series together</p>}
                 <p className="muted small">
                   {categoryForValue(e.category).label} ·{" "}
-                  {new Date(e.starts_at).toLocaleString()}
+                  {formatEventStart(e.starts_at, e.timezone)}
                   {e.registration_mode !== "view_only" && ` · Capacity ${e.capacity}`}
                 </p>
-                {e.external_organizer&&<p className="small muted">External organizer: {e.external_organizer} · {e.external_organization} · Listed by CommunityHub</p>}
-                {e.registration_mode==='view_only'&&<p className="small muted">View only · no CommunityHub registration</p>}
+                {e.external_organizer&&<p className="small muted">External organizer: {e.external_organizer} · {e.external_organization} · Listed by Community Plaza</p>}
+                {e.registration_mode==='view_only'&&<p className="small muted">View only · no Community Plaza registration</p>}
                 <p className="about preserve-lines">{e.description}</p>
                 <p className="muted small">
                   {e.location_name} · {e.address} · {e.latitude}, {e.longitude}
@@ -173,10 +176,10 @@ export function Admin() {
                 <input id={`reason-${e.id}`} name="reason" maxLength={2000} />
                 <div className="row wrap">
                   <button className="btn" value="approve" disabled={busy}>
-                    Approve Event
+                    Approve event
                   </button>
                   <button className="btn ghost" value="reject" disabled={busy}>
-                    Reject Event
+                    Reject event
                   </button>
                 </div>
               </form>

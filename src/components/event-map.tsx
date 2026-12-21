@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Event, Coordinates } from "@/lib/data";
 import { categoryForType } from "@/lib/categories";
-import { validLocation } from "@/lib/event-location";
+import { coarseLocation, eventLocationDisplay, validLocation } from "@/lib/event-location";
 import {
   classifyMapFailure,
   startMapSession,
@@ -36,12 +36,16 @@ export function EventMap({
   selectRef.current = onSelect;
   const pickRef = useRef(onPick);
   pickRef.current = onPick;
-  const initial = useRef({ events, origin });
+  const validEvents = useMemo(() => events.flatMap(event => {
+    if (!event.requiresSignIn) return validLocation(event) ? [event] : [];
+    const point = coarseLocation(event);
+    return point ? [{ ...event, ...point, approximateLocation: true }] : [];
+  }), [events]);
+  const initial = useRef({ events: validEvents, origin });
   const fitted = useRef(false);
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<MapFailure | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const validEvents = useMemo(() => events.filter(validLocation), [events]);
   useEffect(() => {
     let disposed = false;
     let loadingTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -54,7 +58,7 @@ export function EventMap({
       clearTimeout(loadingTimeout);
       setFailure(code);
       // Diagnostic codes only. Mapbox errors can contain a token-bearing URL.
-      console.warn("CommunityHub map:", code);
+      console.warn("Community Plaza map:", code);
     };
     const token = (
       process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN ||
@@ -138,7 +142,7 @@ export function EventMap({
         try {
           instance.addControl(new Mapbox.NavigationControl(), "top-right");
         } catch {
-          console.warn("CommunityHub map: controls unavailable");
+          console.warn("Community Plaza map: controls unavailable");
         }
       })
       .catch(() => fail("library"));
@@ -166,9 +170,9 @@ export function EventMap({
       element.style.backgroundColor = category.color;
       element.setAttribute(
         "aria-label",
-        `${selectRef.current ? "Preview" : "Location of"} ${event.title}${(event.locationZip || event.approximateLocation) ? " (approximate location)" : ""}`,
+        `${selectRef.current ? "Preview" : "Location of"} ${event.title}${eventLocationDisplay(event).approximate ? " (approximate location)" : ""}`,
       );
-      if (event.locationZip || event.approximateLocation) element.title = "Approximate location";
+      if (eventLocationDisplay(event).approximate) element.title = "Approximate location";
       element.setAttribute("role", selectRef.current ? "button" : "img");
       if (selectRef.current) {
         element.setAttribute("type", "button");
@@ -220,7 +224,8 @@ export function EventMap({
       !sdk.current
     )
       return;
-    const marker = new sdk.current.Marker({ color: "#2367ea" })
+    const color = getComputedStyle(document.documentElement).getPropertyValue("--color-primary").trim();
+    const marker = new sdk.current.Marker({ color })
       .setLngLat([origin!.longitude, origin!.latitude])
       .addTo(map.current);
     return () => {
@@ -232,7 +237,10 @@ export function EventMap({
       <div
         ref={container}
         className="live-map"
+        role="region"
         aria-label="Interactive event map"
+        aria-hidden={failure ? true : undefined}
+        inert={Boolean(failure)}
       />
       {!ready && !failure && (
         <p className="map-loading" role="status">

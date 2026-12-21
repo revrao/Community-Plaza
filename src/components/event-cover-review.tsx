@@ -18,7 +18,7 @@ function ReviewImage({ cover, busy, onReview }: {
   return <article className="cover-review-item">
     <div className="cover-review-header">
       <div><p className="small muted">Event</p><h4>{cover.title}</h4></div>
-      <span className="tag purple">Pending review</span>
+      <span className="tag warning">Pending review</span>
     </div>
     <div className="cover-review-body">
       {preview && <a className="cover-review-image" href={preview} target="_blank" rel="noreferrer"

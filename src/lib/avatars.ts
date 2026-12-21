@@ -52,3 +52,7 @@ export function validateAvatarFile(file: Pick<File, "size" | "type">) {
     return "Choose an image no larger than 5 MB.";
   return null;
 }
+
+export function avatarInitials(name: string) {
+  return name.trim().split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase() || "○";
+}

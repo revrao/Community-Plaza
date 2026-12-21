@@ -68,7 +68,7 @@ export function Leaderboard() {
   return (
     <div className="page leaderboard-page">
       <div className="heading-row">
-        <h1>Community Leaderboard</h1>
+        <h1>Community leaderboard</h1>
         <p className="muted">
           Recognizing people who make a difference in our community.
         </p>
@@ -77,8 +77,8 @@ export function Leaderboard() {
         <section className="card card-pad">
           <div className="pills">
             {[
-              ["month", "This Month"],
-              ["all", "All Time"],
+              ["month", "This month"],
+              ["all", "All time"],
             ].map(([value, label]) => (
               <button
                 key={value}
@@ -116,7 +116,7 @@ export function Leaderboard() {
               <Link href="/">Explore opportunities</Link>
             </p>
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="region" aria-label="Rankings table">
               <table>
                 <thead>
                   <tr>
@@ -124,7 +124,7 @@ export function Leaderboard() {
                     <th scope="col">Name</th>
                     <th scope="col">Points</th>
                     <th scope="col">Events</th>
-                    <th scope="col">Volunteer Hours</th>
+                    <th scope="col" aria-label="Volunteer hours">Hours</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -165,14 +165,14 @@ export function Leaderboard() {
         <aside className="stack">
           {user && (
             <section className="card card-pad">
-              <h2>My Stats</h2>
+              <h2>My stats</h2>
               <p className="muted about">
                 {rank
                   ? `#${rank} in this ranking`
                   : "No public ranking in the top 100 for this period."}
               </p>
               <p className="small muted">
-                Your all-time verified participation
+                Your all-time verified participation (all periods)
               </p>
               <Stats values={stats} />
             </section>

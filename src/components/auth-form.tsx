@@ -78,10 +78,10 @@ export function AuthForm({
           }
         }}
       >
-        <h1>{signup ? "Join CommunityHub" : "Welcome back"}</h1>
+        <h1>{signup ? "Join Community Plaza" : "Welcome back"}</h1>
         {eventDetails ? (
           <p className="muted about">
-            Create a free CommunityHub account or sign in to view full event details.
+            Create a free Community Plaza account or sign in to view full event details.
             Creating an account does not register you for the event.
           </p>
         ) : (
@@ -183,7 +183,7 @@ export function AuthForm({
           {busy ? "Please wait…" : signup ? "Create account" : "Log in"}
         </button>
         <p className="muted about">
-          {signup ? "Already a member?" : "New to CommunityHub?"}{" "}
+          {signup ? "Already a member?" : "New to Community Plaza?"}{" "}
           <Link
             href={`${signup ? "/login" : "/signup"}?next=${encodeURIComponent(destination)}`}
           >

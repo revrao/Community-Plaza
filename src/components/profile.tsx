@@ -7,8 +7,10 @@ import { useRouter } from "next/navigation";
 import { useSession } from "./session-provider";
 import { browserClient } from "@/lib/supabase/browser";
 import { databaseMessage } from "@/lib/auth";
-import { EventCard, Stats } from "./ui";
+import { EventCard, Icon } from "./ui";
+import { ProfileOverview } from "./profile-overview";
 import { Avatar } from "./avatar";
+import { EventCoverPhoto } from "./event-cover-photo";
 import { ProfilePictureEditor } from "./profile-picture-editor";
 import {
   profileTabs,
@@ -40,12 +42,13 @@ export function Profile({
   const [activity, setActivity] = useState<Event[]>([]);
   const [saved, setSaved] = useState<Event[]>([]);
   const [verified, setVerified] = useState<string[]>([]);
-  const [stats, setStats] = useState({ points: 0, events: 0, hours: 0 });
+  const [stats, setStats] = useState<{ points: number; events: number; hours: number } | null>(null);
   const [requestStatus, setRequestStatus] = useState<string | null>(null);
   const load = useCallback(async () => {
     if (!user) return;
     setError("");
     setActivityLoading(true);
+    setStats(null);
     try {
       const db = browserClient();
       const [r, s, a, t, o] = await Promise.all([
@@ -108,7 +111,7 @@ export function Profile({
   if (!user)
     return (
       <div className="page auth-page card-pad">
-        <h1>Your CommunityHub profile</h1>
+        <h1>Your Community Plaza profile</h1>
         <p className="muted about">
           Sign in to manage your activity, interests, and registrations.
         </p>
@@ -132,6 +135,10 @@ export function Profile({
         </button>
       </div>
     );
+  const joinedDate = new Date(typeof user.created_at === "string" ? user.created_at : "");
+  const joined = session.access.verified && session.access.viewerId === user.id && Number.isFinite(joinedDate.getTime())
+    ? new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" }).format(joinedDate)
+    : null;
   const upcoming = activity.filter((e) => new Date(e.endsAt) > new Date());
   const past = activity.filter((e) => new Date(e.endsAt) <= new Date());
   return (
@@ -152,6 +159,7 @@ export function Profile({
             <p className="muted">
               {profile.location_area || "Community member"}
             </p>
+            {joined && <p className="profile-member-since small"><Icon name="calendar" /> Joined {joined}</p>}
           </div>
           <button
             className="btn outline"
@@ -161,11 +169,25 @@ export function Profile({
               setMessage("");
             }}
           >
-            {editing ? "Cancel" : "Edit Profile"}
+            {editing ? "Cancel" : "Edit profile"}
           </button>
         </div>
-        <Stats values={stats} />
       </section>
+      <div className="tabs" role="group" aria-label="Profile sections">
+        {profileTabs.map((t) => (
+          <button
+            key={t}
+            aria-pressed={tab === t}
+            className={tab === t ? "active" : ""}
+            onClick={() => {
+              setTab(t);
+              router.push(profileHref(t), { scroll: false });
+            }}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
       {notice === "profile_setup" && (
         <p className="error-note" role="alert">
           You are signed in, but your profile picture could not be refreshed.
@@ -184,7 +206,7 @@ export function Profile({
       )}
       {editing && (
         <form
-          className="card card-pad editor"
+          className="card card-pad editor profile-editor"
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true);
@@ -216,7 +238,7 @@ export function Profile({
             }
           }}
         >
-          <h2>Edit Your Profile</h2>
+          <h2>Edit your profile</h2>
           <ProfilePictureEditor />
           <label className="field-label" htmlFor="name">
             Full name
@@ -281,63 +303,20 @@ export function Profile({
           </button>
         </form>
       )}
-      <div className="tabs" aria-label="Profile sections">
-        {profileTabs.map((t) => (
-          <button
-            key={t}
-            aria-pressed={tab === t}
-            className={tab === t ? "active" : ""}
-            onClick={() => {
-              setTab(t);
-              router.push(profileHref(t), { scroll: false });
-            }}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-      {activityLoading && (
+      {tab !== "Overview" && activityLoading && (
         <p className="muted about" role="status">
           Loading your activity…
         </p>
       )}
       {tab === "Overview" ? (
-        <div className="grid2">
-          <section className="card card-pad">
-            <h2>About Me</h2>
-            <p className="muted about">
-              {profile.bio || "Add a short bio to share your interests."}
-            </p>
-            <hr />
-            <h2>Interests</h2>
-            <div className="pills">
-              {profile.interests.map((i) => (
-                <span className="chip" key={i}>
-                  {i}
-                </span>
-              ))}
-            </div>
-          </section>
-          <section className="card card-pad">
-            <h2>My Upcoming Events</h2>
-            {upcoming.map((e) => (
-              <div key={e.id}><EventCard event={e} />{e.status === "approved" && <AddToCalendar event={e} />}</div>
-            ))}
-            {!activityLoading && !error && !upcoming.length && (
-              <p className="empty">
-                No upcoming registrations.{" "}
-                <Link href="/">Explore opportunities</Link>
-              </p>
-            )}
-          </section>
-        </div>
+        <ProfileOverview bio={profile.bio} interests={profile.interests} stats={stats} loading={activityLoading} />
       ) : tab === "Upcoming" || tab === "Past Activity" || tab === "Saved" ? (
         <section className="card card-pad">
-          <h2>{tab === "Saved" ? "Saved Opportunities" : tab}</h2>
+          <h2>{tab === "Saved" ? "Saved events" : tab}</h2>
           {(tab === "Saved" ? saved : tab === "Upcoming" ? upcoming : past).map(
             (e) => (
-              <div key={e.id}>
-                <EventCard event={e} />
+              <div className="profile-event" key={e.id}>
+                <EventCard event={e} photo={<EventCoverPhoto event={e} decorative thumbnail />} />
                 {tab === "Upcoming" && e.status === "approved" && <AddToCalendar event={e} />}
                 {tab === "Past Activity" && (
                   <p
@@ -364,8 +343,8 @@ export function Profile({
               </p>}
         </section>
       ) : (
-        <section className="card card-pad">
-          <h2>Account Settings</h2>
+        <section className="card card-pad profile-settings">
+          <h2>Account settings</h2>
           <p className="muted about">{user.email}</p>
           <div className="row wrap">
             <button
@@ -375,7 +354,7 @@ export function Profile({
                 setEditing(true);
               }}
             >
-              Edit Profile & Interests
+              Edit profile & Interests
             </button>
             <button
               className="btn ghost"
@@ -390,15 +369,14 @@ export function Profile({
                   return;
                 }
                 setBusy(false);
-                router.push("/");
-                router.refresh();
+                window.location.replace("/");
               }}
             >
               Log Out
             </button>
           </div>
           <hr />
-          <h2>Community Tools</h2>
+          <h2>Community tools</h2>
           <div className="pills">
             {(session.role === "admin" || session.role === "organizer") && (
               <Link className="btn outline" href="/organizer">

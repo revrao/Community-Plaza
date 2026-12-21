@@ -80,7 +80,7 @@ export function categoryForValue(value: string) {
   return categories.find((c) => c.value === value) ?? categories[1];
 }
 
-export const categoryTextColor = "#334155";
+export const categoryTextColor = "#203536";
 
 // Shared CSS variables keep category presentation independent of filtering identifiers.
 export function categoryStyle(category: (typeof categories)[number]) {

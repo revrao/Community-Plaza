@@ -1,6 +1,9 @@
+import { formatEventTime } from "@/lib/event-date";
 import { eventLoginHref } from "@/lib/auth";
+import { eventLocationDisplay } from "@/lib/event-location";
 import { EventPhoto } from "./event-photo";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { categoryForType, categoryStyle } from "@/lib/categories";
 import { eventDuration, type Event } from "@/lib/data";
 export function Icon({
@@ -31,6 +34,7 @@ export function Icon({
     calendar: "M4 5h16v16H4V5Zm3-3v6m10-6v6M4 10h16",
     pin: "M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0ZM9 10a3 3 0 1 0 6 0 3 3 0 0 0-6 0",
     clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-5v5l3 2",
+    close: "M6 6l12 12M18 6 6 18",
     search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",
     lock: "M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z",
     arrow: "m9 5 7 7-7 7",
@@ -65,21 +69,24 @@ export function Category({ event }: { event: Event }) {
 export function EventCard({
   event,
   href = `/events/${event.id}`,
+  photo,
 }: {
   event: Event;
   href?: string;
+  photo?: ReactNode;
 }) {
   const duration = eventDuration(event);
+  const location = eventLocationDisplay(event);
   return (
     <Link href={event.requiresSignIn ? eventLoginHref(event.id) : href} prefetch={false} className="event-tile"
       title={event.requiresSignIn ? "Sign in to view full event details" : undefined}>
-      <EventPhoto event={event} decorative thumbnail />
+      {photo ?? <EventPhoto event={event} decorative thumbnail />}
       <div className="grow">
         <h3>{event.title}</h3>
         <Category event={event} />
         {event.recurrenceSummary && <p className="small muted">{event.recurrenceSummary}</p>}
         {event.status !== "approved" && (
-          <span className="tag purple">
+          <span className={`tag ${event.status === "cancelled" ? "danger" : "warning"}`}>
             {event.status === "cancelled"
               ? "Event cancelled"
               : "Awaiting approval"}
@@ -87,21 +94,21 @@ export function EventCard({
         )}
         <p className="event-tile-schedule">
           <span>{event.date}</span>
-          <time dateTime={event.startsAt}>{event.time.split(" – ")[0]}</time>
+          <time dateTime={event.startsAt}>{formatEventTime(event.startsAt, event.timezone)}</time>
           {duration && <span>{duration}</span>}
         </p>
         <p className="meta">
           <Icon name="pin" />
-          {event.place}{event.locationZip ? " · Approximate" : ""}
+          {location.place}{location.approximate && !event.requiresSignIn ? " · Approximate" : ""}
           {event.distance !== undefined
-            ? ` · ${event.approximateLocation ? "~" : ""}${event.distance.toFixed(event.approximateLocation ? 0 : 1)} mi`
+            ? ` · ${(event.requiresSignIn || event.approximateLocation) ? "~" : ""}${event.distance.toFixed(event.requiresSignIn || event.approximateLocation ? 0 : 1)} mi`
             : ""}
         </p>
-        {(event.externalOrganizer || event.registrationMode === "view_only") && (
+        {!event.requiresSignIn && (event.externalOrganizer || event.registrationMode === "view_only") && (
           <p className="event-tile-notes">
-            {event.externalOrganizer && "Listed by CommunityHub"}
+            {event.externalOrganizer && "Listed by Community Plaza"}
             {event.externalOrganizer && event.registrationMode === "view_only" && " · "}
-            {event.registrationMode === "view_only" && <span>View only<span className="sr-only"> · no CommunityHub registration</span></span>}
+            {event.registrationMode === "view_only" && <span>View only<span className="sr-only"> · no Community Plaza registration</span></span>}
           </p>
         )}
         {event.requiresSignIn && <span className="sr-only">Sign in to view full event details</span>}

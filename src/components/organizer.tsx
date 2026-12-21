@@ -14,7 +14,8 @@ import Link from "next/link";
 import { useSession } from "./session-provider";
 import { browserClient } from "@/lib/supabase/browser";
 import { type EventRow } from "@/lib/data";
-import { databaseMessage } from "@/lib/auth";
+import { formatEventDate, formatEventStart } from "@/lib/event-date";
+import { databaseMessage, registrationErrorMessage } from "@/lib/auth";
 import { EventLocationPicker } from "./event-location-picker";
 import { validLocation, type EventLocation } from "@/lib/event-location";
 import { safeEventWebsite } from "@/lib/event-actions";
@@ -47,16 +48,7 @@ const statusLabels: Record<EventRow["status"], string> = {
 };
 
 function organizerDate(event: EventRow) {
-  return new Intl.DateTimeFormat("en-US", {
-    timeZone: event.timezone,
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  }).format(new Date(event.starts_at));
+  return formatEventStart(event.starts_at, event.timezone);
 }
 
 export function Organizer({ administrative = false }: { administrative?: boolean }) {
@@ -176,7 +168,7 @@ export function Organizer({ administrative = false }: { administrative?: boolean
     try {
       const result = await call();
       if (result.error) {
-        setError(result.error.message);
+        setError(registrationErrorMessage(result.error.message));
         return false;
       }
       setMessage(success);
@@ -239,13 +231,13 @@ export function Organizer({ administrative = false }: { administrative?: boolean
     <div className="page management-page organizer-page">
       <header className="row between heading-row organizer-heading">
         <div>
-          <h1>{administrative ? "External listings" : "Organizer Portal"}</h1>
+          <h1>{administrative ? "External listings" : "Organizer portal"}</h1>
           <p className="muted about">
             Publish opportunities, track approvals, and manage participants.
           </p>
         </div>
         <button className="btn" onClick={() => startEdit(null)}>
-          Create Event
+          Create event
         </button>
       </header>
       {error && (
@@ -367,7 +359,7 @@ export function Organizer({ administrative = false }: { administrative?: boolean
               disabled={busy} change={coverChange} onChange={setCoverChange} />
             <button className="btn" disabled={busy}>{coverChange ? "Retry cover change" : "Done"}</button>
           </> : <>
-          <h2 ref={editorHeading} tabIndex={-1}>{editing ? "Edit Event" : "Create a New Event"}</h2>
+          <h2 ref={editorHeading} tabIndex={-1}>{editing ? "Edit event" : "Create a new event"}</h2>
           <EventCoverEditor id={editing?.id} series={Boolean(recurrence || editing?.series_id)}
             disabled={busy} change={coverChange} onChange={setCoverChange} />
           <fieldset className="external-organizer-fields stack">
@@ -440,14 +432,16 @@ export function Organizer({ administrative = false }: { administrative?: boolean
 
           {editing?.series_id && <p className="small muted">Changing the recurrence pattern creates a replacement series for the selected scope. Existing future dates are cancelled and retained; historical participation is preserved.</p>}
           {editing?.series_id && <label>Apply changes to<select value={editScope} onChange={e=>setEditScope(e.target.value)}><option value="one">Selected date only</option><option value="following">Selected date onward</option><option value="all">All upcoming dates</option></select></label>}
+          <h3 className="event-editor-section">Registration and participation</h3>
           <label className="field-label" htmlFor="registration-mode">Registration</label>
           <select id="registration-mode" name="registration_mode" value={mode} onChange={e=>setMode(e.target.value as 'communityhub'|'view_only')}>
-            <option value="communityhub">CommunityHub Registration</option><option value="view_only">View Only · no CommunityHub registration</option>
+            <option value="communityhub">Community Plaza Registration</option><option value="view_only">View Only · no Community Plaza registration</option>
           </select>
-          <p className="small muted">View-only listings remain discoverable, but have no CommunityHub attendees, capacity display or participation points. Events with registration history cannot switch to view only.</p>
+          <p className="small muted">View-only listings remain discoverable, but have no Community Plaza attendees, capacity display or participation points. Events with registration history cannot switch to view only.</p>
           {(external||mode==='view_only')&&<label>Event website (optional, HTTPS)<input name="external_website" type="url" pattern="https://.*" maxLength={500} defaultValue={editing?.external_website??''}/></label>}
+          <h3 className="event-editor-section">Event information</h3>
           <label className="field-label" htmlFor="title">
-            Event Title
+            Event title
           </label>
           <input
             id="title"
@@ -498,6 +492,7 @@ export function Organizer({ administrative = false }: { administrative?: boolean
             required
             defaultValue={editing?.capacity ?? 20}
           /></>}
+          <h3 className="event-editor-section">Location</h3>
           <label className="field-label" htmlFor="place">
             Venue name (optional)
           </label>
@@ -531,7 +526,7 @@ export function Organizer({ administrative = false }: { administrative?: boolean
               Cancel
             </button>
             <button className="btn" disabled={busy}>
-              {busy ? "Submitting…" : "Submit for Approval"}
+              {busy ? "Submitting…" : "Submit for approval"}
             </button>
           </div>
           </>}
@@ -634,9 +629,7 @@ export function Organizer({ administrative = false }: { administrative?: boolean
         )}
       </section>
       {cancelTarget && (() => {
-        const date = new Date(cancelTarget.starts_at).toLocaleDateString("en-US", {
-          timeZone: cancelTarget.timezone, dateStyle: "medium",
-        });
+        const date = formatEventDate(cancelTarget.starts_at, cancelTarget.timezone);
         const options = [
           { scope: "one", label: `Cancel ${date} only`, summary: "All other scheduled dates remain unchanged." },
           { scope: "following", label: `Cancel from ${date} onward`, summary: "Earlier schedule slots remain unchanged. The series stops repeating from this slot. Rescheduled occurrences follow their original slots." },

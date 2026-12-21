@@ -34,6 +34,11 @@ export function databaseMessage(message: string) {
       message,
     )
   )
-    return "Database setup is not complete. Apply the CommunityHub migrations, then try again.";
-  return "Unable to load CommunityHub data. Please try again or check the database connection.";
+    return "Database setup is not complete. Apply the Community Plaza migrations, then try again.";
+  return "Unable to load Community Plaza data. Please try again or check the database connection.";
+}
+
+// Preserve messages from earlier deployed registration functions without rewriting migrations.
+export function registrationErrorMessage(message: string) {
+  return message.replace(/\bCommunityHub\b/g, "Community Plaza");
 }

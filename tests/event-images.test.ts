@@ -23,7 +23,7 @@ test("category defaults use owner-approved photos or registered non-photographic
 test("unverified custom URLs and retired stock cannot bypass registry approval",()=>{
  const base=createDemoState().events[0];
  for(const c of categories){
-  for(const value of [undefined,"","https://example.com/custom.webp","/uploads/event.webp","javascript:alert(1)"])
+  for(const value of [undefined,"","https://example.com/custom.webp","/uploads/event.webp","javascript:alert(1)","/images/brand/logo.svg","/images/brand/favicon.svg"])
    assert.equal(eventImageSource(value,c.type),categoryImages[c.type].src);
   const row={...base,category:c.value,organizer_id:base.organizerId,location_name:base.place,starts_at:base.startsAt,ends_at:base.endsAt};
   assert.equal(eventFromRow(row).image,categoryImages[c.type].src);

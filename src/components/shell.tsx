@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Brand } from "./brand";
 import { usePathname } from "next/navigation";
 import { Icon } from "./ui";
 import { HeaderSearch } from "./header-search";
@@ -55,15 +56,12 @@ function ProductionShell({ children }: { children: React.ReactNode }) {
       </a>
       <header className="topbar">
         <div className="nav-inner">
-          <Link className="brand" href="/">
-            <span className="brand-mark" aria-hidden="true"><Icon name="pin" /></span>
-            <span>Community<strong>Hub</strong></span>
-          </Link>
+          <Brand href="/" />
           <nav className="desktop-nav" aria-label="Main navigation">
             {nav}
           </nav>
           <div className="nav-right">
-            <HeaderSearch />
+            {path !== "/" && <HeaderSearch />}
             <AccountMenu />
           </div>
         </div>
